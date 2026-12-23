@@ -1,0 +1,1345 @@
+"""
+E-COMMERCE MANAGEMENT SYSTEM
+Python OOP + MySQL Connector
+
+Install:
+pip install mysql-connector-python
+
+Set environment variables:
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=your_password
+DB_NAME=ecommerce_db
+"""
+
+import os
+import re
+import uuid
+from decimal import Decimal, InvalidOperation
+from contextlib import contextmanager
+
+import mysql.connector
+from mysql.connector import Error, IntegrityError
+
+
+
+
+class AppError(Exception):
+    pass
+
+
+class ValidationError(AppError):
+    pass
+
+
+class NotFoundError(AppError):
+    pass
+
+
+class InsufficientStockError(AppError):
+    pass
+
+
+class EmptyCartError(AppError):
+    pass
+
+def validate_email(email):
+    email = str(email).strip().lower()
+
+    pattern = r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
+
+    if not re.fullmatch(pattern, email):
+        raise ValidationError("Invalid email address.")
+
+    return email
+
+
+def validate_phone(phone):
+    phone = str(phone).replace(" ", "").replace("-", "").strip()
+
+    if not re.fullmatch(r"\+?[0-9]{10,15}", phone):
+        raise ValidationError("Invalid phone number.")
+
+    return phone
+
+
+def validate_positive_int(value, field="Value"):
+    if isinstance(value, bool):
+        raise ValidationError(f"{field} must be a positive integer.")
+
+    try:
+        number = int(str(value).strip())
+    except (ValueError, TypeError):
+        raise ValidationError(f"{field} must be a positive integer.")
+
+    if number <= 0 or str(number) != str(value).strip():
+        raise ValidationError(f"{field} must be a positive integer.")
+
+    return number
+
+
+def validate_stock(value):
+    value = str(value).strip()
+
+    if not value.isdigit():
+        raise ValidationError("Stock must be zero or a positive integer.")
+
+    return int(value)
+
+
+def validate_price(value):
+    try:
+        price = Decimal(str(value)).quantize(Decimal("0.01"))
+    except (InvalidOperation, ValueError):
+        raise ValidationError("Invalid price.")
+
+    if not price.is_finite() or price <= 0:
+        raise ValidationError("Price must be greater than zero.")
+
+    return price
+
+
+
+
+class Database:
+
+    @staticmethod
+    def get_config():
+        required = ["DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME"]
+
+        missing = [key for key in required if key not in os.environ]
+
+        if missing:
+            raise AppError(
+                "Missing database environment variables: "
+                + ", ".join(missing)
+            )
+
+        return {
+            "host": os.environ["DB_HOST"],
+            "port": int(os.getenv("DB_PORT", "3306")),
+            "user": os.environ["DB_USER"],
+            "password": os.environ["DB_PASSWORD"],
+            "database": os.environ["DB_NAME"],
+            "autocommit": False,
+            "connection_timeout": 10
+        }
+
+    @staticmethod
+    @contextmanager
+    def connection():
+        conn = None
+
+        try:
+            conn = mysql.connector.connect(**Database.get_config())
+            yield conn
+
+        finally:
+            if conn and conn.is_connected():
+                conn.close()
+
+    @staticmethod
+    @contextmanager
+    def transaction():
+        with Database.connection() as conn:
+
+            try:
+                conn.start_transaction()
+                yield conn
+                conn.commit()
+
+            except Exception:
+                conn.rollback()
+                raise
+
+
+
+class Person:
+
+    def __init__(self, name, email, phone):
+
+        self.name = str(name).strip()
+
+        if not 2 <= len(self.name) <= 100:
+            raise ValidationError("Name must contain 2–100 characters.")
+
+        self.email = validate_email(email)
+        self.phone = validate_phone(phone)
+
+
+class Customer(Person):
+
+    def __init__(self, customer_id, name, email, phone):
+
+        super().__init__(name, email, phone)
+
+        self.__customer_id = customer_id
+
+    @property
+    def customer_id(self):
+        return self.__customer_id
+
+    def display(self):
+
+        print(
+            f"ID: {self.customer_id} | "
+            f"Name: {self.name} | "
+            f"Email: {self.email} | "
+            f"Phone: {self.phone}"
+        )
+
+
+class CustomerService:
+
+    @staticmethod
+    def register(name, email, phone):
+
+        customer = Person(name, email, phone)
+
+        try:
+            with Database.transaction() as conn:
+
+                cursor = conn.cursor()
+
+                cursor.execute(
+                    """
+                    INSERT INTO customers(name, email, phone)
+                    VALUES (%s, %s, %s)
+                    """,
+                    (customer.name, customer.email, customer.phone)
+                )
+
+                customer_id = cursor.lastrowid
+                cursor.close()
+
+                return customer_id
+
+        except IntegrityError as exc:
+
+            if exc.errno == 1062:
+                raise ValidationError(
+                    "Customer email already exists."
+                )
+
+            raise AppError(f"Database error: {exc}")
+
+        except Error as exc:
+            raise AppError(f"Customer registration failed: {exc}")
+
+    @staticmethod
+    def get(customer_id):
+
+        customer_id = validate_positive_int(
+            customer_id, "Customer ID"
+        )
+
+        try:
+            with Database.connection() as conn:
+
+                cursor = conn.cursor(dictionary=True)
+
+                cursor.execute(
+                    """
+                    SELECT customer_id, name, email, phone
+                    FROM customers
+                    WHERE customer_id = %s
+                    """,
+                    (customer_id,)
+                )
+
+                row = cursor.fetchone()
+                cursor.close()
+
+            if not row:
+                raise NotFoundError("Customer not found.")
+
+            return Customer(
+                row["customer_id"],
+                row["name"],
+                row["email"],
+                row["phone"]
+            )
+
+        except Error as exc:
+            raise AppError(f"Database error: {exc}")
+
+    @staticmethod
+    def display_all():
+
+        try:
+            with Database.connection() as conn:
+
+                cursor = conn.cursor(dictionary=True)
+
+                cursor.execute(
+                    """
+                    SELECT customer_id, name, email, phone
+                    FROM customers
+                    ORDER BY customer_id
+                    """
+                )
+
+                customers = cursor.fetchall()
+                cursor.close()
+
+            for row in customers:
+
+                Customer(
+                    row["customer_id"],
+                    row["name"],
+                    row["email"],
+                    row["phone"]
+                ).display()
+
+            if not customers:
+                print("No customers found.")
+
+        except Error as exc:
+            raise AppError(f"Database error: {exc}")
+
+class Product:
+
+    def __init__(self, product_id, name, price, stock):
+
+        self.product_id = product_id
+        self.name = name
+        self.price = Decimal(str(price))
+        self.stock = stock
+
+    def display(self):
+
+        print(
+            f"{self.product_id:<5} "
+            f"{self.name:<25} "
+            f"₹{self.price:<12} "
+            f"Stock: {self.stock}"
+        )
+
+
+class ProductService:
+
+    @staticmethod
+    def add(name, price, stock):
+
+        name = str(name).strip()
+
+        if not name or len(name) > 150:
+            raise ValidationError("Invalid product name.")
+
+        price = validate_price(price)
+        stock = validate_stock(stock)
+
+        try:
+            with Database.transaction() as conn:
+
+                cursor = conn.cursor()
+
+                cursor.execute(
+                    """
+                    INSERT INTO products(name, price, stock)
+                    VALUES (%s, %s, %s)
+                    """,
+                    (name, price, stock)
+                )
+
+                product_id = cursor.lastrowid
+                cursor.close()
+
+                return product_id
+
+        except Error as exc:
+            raise AppError(f"Product insertion failed: {exc}")
+
+    @staticmethod
+    def display_all():
+
+        try:
+            with Database.connection() as conn:
+
+                cursor = conn.cursor(dictionary=True)
+
+                cursor.execute(
+                    """
+                    SELECT product_id, name, price, stock
+                    FROM products
+                    ORDER BY product_id
+                    """
+                )
+
+                products = cursor.fetchall()
+                cursor.close()
+
+            if not products:
+                print("No products available.")
+                return
+
+            for row in products:
+
+                Product(
+                    row["product_id"],
+                    row["name"],
+                    row["price"],
+                    row["stock"]
+                ).display()
+
+        except Error as exc:
+            raise AppError(f"Database error: {exc}")
+
+    @staticmethod
+    def search(name):
+
+        try:
+            with Database.connection() as conn:
+
+                cursor = conn.cursor(dictionary=True)
+
+                cursor.execute(
+                    """
+                    SELECT product_id, name, price, stock
+                    FROM products
+                    WHERE name LIKE %s
+                    """,
+                    (f"%{name.strip()}%",)
+                )
+
+                products = cursor.fetchall()
+                cursor.close()
+
+            if not products:
+                print("No matching products found.")
+
+            for row in products:
+
+                Product(
+                    row["product_id"],
+                    row["name"],
+                    row["price"],
+                    row["stock"]
+                ).display()
+
+        except Error as exc:
+            raise AppError(f"Database error: {exc}")
+
+    @staticmethod
+    def update(product_id, name, price, stock):
+
+        product_id = validate_positive_int(
+            product_id, "Product ID"
+        )
+
+        name = str(name).strip()
+
+        if not name or len(name) > 150:
+            raise ValidationError("Invalid product name.")
+
+        price = validate_price(price)
+        stock = validate_stock(stock)
+
+        try:
+            with Database.transaction() as conn:
+
+                cursor = conn.cursor()
+
+                cursor.execute(
+                    """
+                    UPDATE products
+                    SET name=%s, price=%s, stock=%s
+                    WHERE product_id=%s
+                    """,
+                    (name, price, stock, product_id)
+                )
+
+                if cursor.rowcount == 0:
+
+                    cursor.execute(
+                        "SELECT product_id FROM products WHERE product_id=%s",
+                        (product_id,)
+                    )
+
+                    if not cursor.fetchone():
+                        raise NotFoundError("Product not found.")
+
+                cursor.close()
+
+        except Error as exc:
+            raise AppError(f"Product update failed: {exc}")
+
+
+
+
+class Cart:
+
+    @staticmethod
+    def add(customer_id, product_id, quantity):
+
+        customer_id = validate_positive_int(
+            customer_id, "Customer ID"
+        )
+
+        product_id = validate_positive_int(
+            product_id, "Product ID"
+        )
+
+        quantity = validate_positive_int(quantity, "Quantity")
+
+        try:
+            with Database.transaction() as conn:
+
+                cursor = conn.cursor(dictionary=True)
+
+                cursor.execute(
+                    """
+                    SELECT customer_id
+                    FROM customers
+                    WHERE customer_id=%s
+                    FOR UPDATE
+                    """,
+                    (customer_id,)
+                )
+
+                if not cursor.fetchone():
+                    raise NotFoundError("Customer not found.")
+
+                cursor.execute(
+                    """
+                    SELECT product_id, stock
+                    FROM products
+                    WHERE product_id=%s
+                    FOR UPDATE
+                    """,
+                    (product_id,)
+                )
+
+                product = cursor.fetchone()
+
+                if not product:
+                    raise NotFoundError("Product not found.")
+
+                cursor.execute(
+                    """
+                    SELECT quantity
+                    FROM cart_items
+                    WHERE customer_id=%s AND product_id=%s
+                    FOR UPDATE
+                    """,
+                    (customer_id, product_id)
+                )
+
+                existing = cursor.fetchone()
+
+                new_quantity = quantity
+
+                if existing:
+                    new_quantity += existing["quantity"]
+
+                if new_quantity > product["stock"]:
+                    raise InsufficientStockError(
+                        f"Available stock: {product['stock']}"
+                    )
+
+                if existing:
+
+                    cursor.execute(
+                        """
+                        UPDATE cart_items
+                        SET quantity=%s
+                        WHERE customer_id=%s AND product_id=%s
+                        """,
+                        (new_quantity, customer_id, product_id)
+                    )
+
+                else:
+
+                    cursor.execute(
+                        """
+                        INSERT INTO cart_items
+                        (customer_id, product_id, quantity)
+                        VALUES (%s, %s, %s)
+                        """,
+                        (customer_id, product_id, quantity)
+                    )
+
+                cursor.close()
+
+        except Error as exc:
+            raise AppError(f"Cart operation failed: {exc}")
+
+    @staticmethod
+    def update(customer_id, product_id, quantity):
+
+        customer_id = validate_positive_int(
+            customer_id, "Customer ID"
+        )
+
+        product_id = validate_positive_int(
+            product_id, "Product ID"
+        )
+
+        quantity = validate_positive_int(quantity, "Quantity")
+
+        try:
+            with Database.transaction() as conn:
+
+                cursor = conn.cursor(dictionary=True)
+
+                cursor.execute(
+                    """
+                    SELECT ci.product_id, p.stock
+                    FROM cart_items ci
+                    JOIN products p ON p.product_id=ci.product_id
+                    WHERE ci.customer_id=%s AND ci.product_id=%s
+                    FOR UPDATE
+                    """,
+                    (customer_id, product_id)
+                )
+
+                item = cursor.fetchone()
+
+                if not item:
+                    raise NotFoundError(
+                        "Product does not exist in this cart."
+                    )
+
+                if quantity > item["stock"]:
+                    raise InsufficientStockError(
+                        f"Available stock: {item['stock']}"
+                    )
+
+                cursor.execute(
+                    """
+                    UPDATE cart_items
+                    SET quantity=%s
+                    WHERE customer_id=%s AND product_id=%s
+                    """,
+                    (quantity, customer_id, product_id)
+                )
+
+                cursor.close()
+
+        except Error as exc:
+            raise AppError(f"Cart update failed: {exc}")
+
+    @staticmethod
+    def remove(customer_id, product_id):
+
+        customer_id = validate_positive_int(
+            customer_id, "Customer ID"
+        )
+
+        product_id = validate_positive_int(
+            product_id, "Product ID"
+        )
+
+        try:
+            with Database.transaction() as conn:
+
+                cursor = conn.cursor()
+
+                cursor.execute(
+                    """
+                    DELETE FROM cart_items
+                    WHERE customer_id=%s AND product_id=%s
+                    """,
+                    (customer_id, product_id)
+                )
+
+                if cursor.rowcount == 0:
+                    raise NotFoundError(
+                        "Product does not exist in this cart."
+                    )
+
+                cursor.close()
+
+        except Error as exc:
+            raise AppError(f"Cart removal failed: {exc}")
+
+    @staticmethod
+    def view(customer_id):
+
+        customer_id = validate_positive_int(
+            customer_id, "Customer ID"
+        )
+
+        CustomerService.get(customer_id)
+
+        try:
+            with Database.connection() as conn:
+
+                cursor = conn.cursor(dictionary=True)
+
+                cursor.execute(
+                    """
+                    SELECT
+                        p.product_id,
+                        p.name,
+                        p.price,
+                        ci.quantity,
+                        p.price * ci.quantity AS line_total
+                    FROM cart_items ci
+                    JOIN products p ON p.product_id=ci.product_id
+                    WHERE ci.customer_id=%s
+                    ORDER BY p.name
+                    """,
+                    (customer_id,)
+                )
+
+                items = cursor.fetchall()
+                cursor.close()
+
+            return items
+
+        except Error as exc:
+            raise AppError(f"Cart retrieval failed: {exc}")
+
+    @staticmethod
+    def total(customer_id):
+
+        items = Cart.view(customer_id)
+
+        return sum(
+            (Decimal(str(item["line_total"])) for item in items),
+            Decimal("0.00")
+        )
+
+
+
+
+class Payment:
+
+    method = "UNKNOWN"
+
+    def process(self, amount):
+        raise NotImplementedError
+
+
+class UPIPayment(Payment):
+
+    method = "UPI"
+
+    def process(self, amount):
+        return "SIM-UPI-" + uuid.uuid4().hex[:12].upper()
+
+
+class CardPayment(Payment):
+
+    method = "CARD"
+
+    def process(self, amount):
+        return "SIM-CARD-" + uuid.uuid4().hex[:12].upper()
+
+
+class CODPayment(Payment):
+
+    method = "COD"
+
+    def process(self, amount):
+        return "SIM-COD-" + uuid.uuid4().hex[:12].upper()
+
+
+def get_payment(method):
+
+    methods = {
+        "UPI": UPIPayment,
+        "CARD": CardPayment,
+        "COD": CODPayment
+    }
+
+    method = str(method).strip().upper()
+
+    if method not in methods:
+        raise ValidationError("Choose UPI, CARD or COD.")
+
+    return methods[method]()
+
+
+
+class OrderService:
+
+    @staticmethod
+    def checkout(customer_id, method):
+
+        customer_id = validate_positive_int(
+            customer_id, "Customer ID"
+        )
+
+        payment = get_payment(method)
+
+        try:
+            with Database.transaction() as conn:
+
+                cursor = conn.cursor(dictionary=True)
+
+                # Lock customer to serialize simultaneous checkouts.
+                cursor.execute(
+                    """
+                    SELECT customer_id
+                    FROM customers
+                    WHERE customer_id=%s
+                    FOR UPDATE
+                    """,
+                    (customer_id,)
+                )
+
+                if not cursor.fetchone():
+                    raise NotFoundError("Customer not found.")
+
+                # Lock cart and product records during checkout.
+                cursor.execute(
+                    """
+                    SELECT
+                        ci.product_id,
+                        ci.quantity,
+                        p.name,
+                        p.price,
+                        p.stock
+                    FROM cart_items ci
+                    JOIN products p ON p.product_id=ci.product_id
+                    WHERE ci.customer_id=%s
+                    ORDER BY ci.product_id
+                    FOR UPDATE
+                    """,
+                    (customer_id,)
+                )
+
+                items = cursor.fetchall()
+
+                if not items:
+                    raise EmptyCartError("Shopping cart is empty.")
+
+                total = Decimal("0.00")
+
+                for item in items:
+
+                    if item["quantity"] <= 0:
+                        raise ValidationError("Invalid cart quantity.")
+
+                    if item["stock"] < item["quantity"]:
+                        raise InsufficientStockError(
+                            f"Insufficient stock for {item['name']}."
+                        )
+
+                    total += (
+                        Decimal(str(item["price"])) *
+                        item["quantity"]
+                    )
+
+                total = total.quantize(Decimal("0.01"))
+
+                order_number = (
+                    "ORD-" + uuid.uuid4().hex[:12].upper()
+                )
+
+                cursor.execute(
+                    """
+                    INSERT INTO orders
+                    (order_number, customer_id, total_amount, status)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (
+                        order_number,
+                        customer_id,
+                        total,
+                        "PLACED"
+                    )
+                )
+
+                order_id = cursor.lastrowid
+
+                for item in items:
+
+                    line_total = (
+                        Decimal(str(item["price"])) *
+                        item["quantity"]
+                    )
+
+                    cursor.execute(
+                        """
+                        INSERT INTO order_items
+                        (
+                            order_id,
+                            product_id,
+                            product_name,
+                            unit_price,
+                            quantity,
+                            line_total
+                        )
+                        VALUES (%s, %s, %s, %s, %s, %s)
+                        """,
+                        (
+                            order_id,
+                            item["product_id"],
+                            item["name"],
+                            item["price"],
+                            item["quantity"],
+                            line_total
+                        )
+                    )
+
+                    # Conditional stock reduction prevents overselling.
+                    cursor.execute(
+                        """
+                        UPDATE products
+                        SET stock=stock-%s
+                        WHERE product_id=%s AND stock >= %s
+                        """,
+                        (
+                            item["quantity"],
+                            item["product_id"],
+                            item["quantity"]
+                        )
+                    )
+
+                    if cursor.rowcount != 1:
+                        raise InsufficientStockError(
+                            f"Stock changed for {item['name']}. Retry checkout."
+                        )
+
+                # Simulated payment only; no real payment gateway is connected.
+                reference = payment.process(total)
+
+                cursor.execute(
+                    """
+                    INSERT INTO payments
+                    (
+                        order_id,
+                        payment_method,
+                        amount,
+                        payment_status,
+                        transaction_reference
+                    )
+                    VALUES (%s, %s, %s, %s, %s)
+                    """,
+                    (
+                        order_id,
+                        payment.method,
+                        total,
+                        "SUCCESS",
+                        reference
+                    )
+                )
+
+                cursor.execute(
+                    """
+                    DELETE FROM cart_items
+                    WHERE customer_id=%s
+                    """,
+                    (customer_id,)
+                )
+
+                cursor.close()
+
+            # Success is returned only after transaction commit.
+            return order_number, total
+
+        except (
+            ValidationError,
+            NotFoundError,
+            InsufficientStockError,
+            EmptyCartError
+        ):
+            raise
+
+        except Error as exc:
+            raise AppError(
+                f"Checkout failed. Database changes rolled back: {exc}"
+            )
+
+    @staticmethod
+    def history(customer_id):
+
+        customer_id = validate_positive_int(
+            customer_id, "Customer ID"
+        )
+
+        CustomerService.get(customer_id)
+
+        try:
+            with Database.connection() as conn:
+
+                cursor = conn.cursor(dictionary=True)
+
+                cursor.execute(
+                    """
+                    SELECT
+                        o.order_id,
+                        o.order_number,
+                        o.order_date,
+                        o.total_amount,
+                        o.status,
+                        oi.product_id,
+                        oi.product_name,
+                        oi.unit_price,
+                        oi.quantity,
+                        oi.line_total,
+                        p.payment_method,
+                        p.amount AS paid_amount,
+                        p.payment_status,
+                        p.transaction_reference,
+                        p.payment_date
+                    FROM orders o
+                    LEFT JOIN order_items oi
+                        ON oi.order_id=o.order_id
+                    LEFT JOIN payments p
+                        ON p.order_id=o.order_id
+                    WHERE o.customer_id=%s
+                    ORDER BY
+                        o.order_date DESC,
+                        o.order_id DESC,
+                        oi.order_item_id
+                    """,
+                    (customer_id,)
+                )
+
+                rows = cursor.fetchall()
+                cursor.close()
+
+            return rows
+
+        except Error as exc:
+            raise AppError(f"Order history failed: {exc}")
+
+
+
+
+def display_cart(customer_id):
+
+    items = Cart.view(customer_id)
+
+    if not items:
+        print("Cart is empty.")
+        return
+
+    print("\nPRODUCT ID | PRODUCT | QUANTITY | PRICE | TOTAL")
+
+    for item in items:
+
+        print(
+            f"{item['product_id']} | "
+            f"{item['name']} | "
+            f"{item['quantity']} | "
+            f"₹{item['price']} | "
+            f"₹{item['line_total']}"
+        )
+
+    print(f"\nCart Total: ₹{Cart.total(customer_id):.2f}")
+
+
+def display_order_history(customer_id):
+
+    rows = OrderService.history(customer_id)
+
+    if not rows:
+        print("No order history found.")
+        return
+
+    current_order = None
+
+    for row in rows:
+
+        if current_order != row["order_id"]:
+
+            current_order = row["order_id"]
+
+            print("\n===================================")
+
+            print("Order Number:", row["order_number"])
+            print("Date:", row["order_date"])
+            print("Total:", row["total_amount"])
+            print("Status:", row["status"])
+
+            print("Payment Method:", row["payment_method"])
+            print("Payment Status:", row["payment_status"])
+            print("Payment Reference:", row["transaction_reference"])
+            print("Paid Amount:", row["paid_amount"])
+
+            print("-----------------------------------")
+
+        if row["product_id"] is not None:
+
+            print(
+                f"Product: {row['product_name']} | "
+                f"Quantity: {row['quantity']} | "
+                f"Unit Price: ₹{row['unit_price']} | "
+                f"Total: ₹{row['line_total']}"
+            )
+
+
+
+
+def main():
+
+    while True:
+
+        print("""
+
+ Register Customer
+ Display Customers
+ Add Product
+ Display Products
+ Search Product
+ Update Product
+ Add Product to Cart
+ Update Cart Item
+ Remove Cart Item
+ View Cart
+ Place Order
+ View Order and Payment History
+ Exit
+""")
+
+        choice = input("Enter choice: ").strip()
+
+        try:
+
+            if choice == "1":
+
+                name = input("Customer Name: ")
+                email = input("Email: ")
+                phone = input("Phone: ")
+
+                customer_id = CustomerService.register(
+                    name, email, phone
+                )
+
+                print("Customer registered successfully.")
+                print("Customer ID:", customer_id)
+
+            elif choice == "2":
+
+                CustomerService.display_all()
+
+            elif choice == "3":
+
+                name = input("Product Name: ")
+                price = input("Product Price: ")
+                stock = input("Opening Stock: ")
+
+                product_id = ProductService.add(
+                    name, price, stock
+                )
+
+                print("Product added successfully.")
+                print("Product ID:", product_id)
+
+            elif choice == "4":
+
+                ProductService.display_all()
+
+            elif choice == "5":
+
+                name = input("Enter product name: ")
+                ProductService.search(name)
+
+            elif choice == "6":
+
+                product_id = input("Product ID: ")
+                name = input("New Product Name: ")
+                price = input("New Price: ")
+                stock = input("New Stock: ")
+
+                ProductService.update(
+                    product_id, name, price, stock
+                )
+
+                print("Product updated successfully.")
+
+            elif choice == "7":
+
+                customer_id = input("Customer ID: ")
+                product_id = input("Product ID: ")
+                quantity = input("Quantity: ")
+
+                Cart.add(
+                    customer_id,
+                    product_id,
+                    quantity
+                )
+
+                print("Product added to cart.")
+
+            elif choice == "8":
+
+                customer_id = input("Customer ID: ")
+                product_id = input("Product ID: ")
+                quantity = input("New Quantity: ")
+
+                Cart.update(
+                    customer_id,
+                    product_id,
+                    quantity
+                )
+
+                print("Cart updated successfully.")
+
+            elif choice == "9":
+
+                customer_id = input("Customer ID: ")
+                product_id = input("Product ID: ")
+
+                Cart.remove(customer_id, product_id)
+
+                print("Cart item removed successfully.")
+
+            elif choice == "10":
+
+                customer_id = input("Customer ID: ")
+
+                display_cart(customer_id)
+
+            elif choice == "11":
+
+                customer_id = input("Customer ID: ")
+
+                method = input(
+                    "Payment Method (UPI/CARD/COD): "
+                )
+
+                order_number, total = OrderService.checkout(
+                    customer_id,
+                    method
+                )
+
+                print("\nORDER PLACED SUCCESSFULLY")
+                print("Order Number:", order_number)
+                print(f"Total Amount: ₹{total:.2f}")
+
+            elif choice == "12":
+
+                customer_id = input("Customer ID: ")
+
+                display_order_history(customer_id)
+
+            elif choice == "0":
+
+                print("Thank you for using the system.")
+                break
+
+            else:
+
+                print("Invalid menu choice.")
+
+        except AppError as exc:
+
+            print("ERROR:", exc)
+
+        except KeyboardInterrupt:
+
+            print("\nApplication closed.")
+            break
+
+        except Exception as exc:
+
+            print("Unexpected error:", exc)
+
+
+if __name__ == "__main__":
+    main()
+
+
+
+
+CREATE DATABASE IF NOT EXISTS ecommerce_db;
+USE ecommerce_db;
+
+CREATE TABLE IF NOT EXISTS customers (
+    customer_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(254) NOT NULL UNIQUE,
+    phone VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS products (
+    product_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    price DECIMAL(12,2) NOT NULL,
+    stock INT UNSIGNED NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    CHECK (price > 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS cart_items (
+    customer_id BIGINT UNSIGNED NOT NULL,
+    product_id BIGINT UNSIGNED NOT NULL,
+    quantity INT UNSIGNED NOT NULL,
+    added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (customer_id, product_id),
+
+    CHECK (quantity > 0),
+
+    FOREIGN KEY (customer_id)
+        REFERENCES customers(customer_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (product_id)
+        REFERENCES products(product_id)
+        ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS orders (
+    order_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    order_number VARCHAR(32) NOT NULL UNIQUE,
+    customer_id BIGINT UNSIGNED NOT NULL,
+    order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    total_amount DECIMAL(12,2) NOT NULL,
+    status ENUM(
+        'PLACED',
+        'PROCESSING',
+        'SHIPPED',
+        'DELIVERED',
+        'CANCELLED'
+    ) DEFAULT 'PLACED',
+
+    FOREIGN KEY (customer_id)
+        REFERENCES customers(customer_id)
+        ON DELETE RESTRICT,
+
+    INDEX idx_customer_orders (customer_id, order_date)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS order_items (
+    order_item_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT UNSIGNED NOT NULL,
+    product_id BIGINT UNSIGNED NULL,
+    product_name VARCHAR(150) NOT NULL,
+    unit_price DECIMAL(12,2) NOT NULL,
+    quantity INT UNSIGNED NOT NULL,
+    line_total DECIMAL(12,2) NOT NULL,
+
+    CHECK (quantity > 0),
+
+    FOREIGN KEY (order_id)
+        REFERENCES orders(order_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (product_id)
+        REFERENCES products(product_id)
+        ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS payments (
+    payment_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT UNSIGNED NOT NULL,
+    payment_method ENUM('UPI', 'CARD', 'COD') NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    payment_status ENUM(
+        'PENDING',
+        'SUCCESS',
+        'FAILED',
+        'REFUNDED'
+    ) NOT NULL,
+    transaction_reference VARCHAR(64) NOT NULL,
+    payment_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (order_id)
+        REFERENCES orders(order_id)
+        ON DELETE CASCADE,
+
+    INDEX idx_payment_order (order_id)
+) ENGINE=InnoDB;
+
+
