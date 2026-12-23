@@ -1,0 +1,519 @@
+
+CREATE DATABASE IF NOT EXISTS bank_management;
+
+USE bank_management;
+
+CREATE TABLE IF NOT EXISTS accounts (
+    account_no VARCHAR(20) PRIMARY KEY,
+    customer_name VARCHAR(100) NOT NULL,
+    balance DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS transactions (
+    transaction_id INT AUTO_INCREMENT PRIMARY KEY,
+    account_no VARCHAR(20) NOT NULL,
+    transaction_type VARCHAR(30) NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    transaction_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    balance_after DECIMAL(12,2) NOT NULL,
+    FOREIGN KEY (account_no)
+        REFERENCES accounts(account_no)
+) ENGINE=InnoDB;
+
+
+pip install mysql-connector-python
+
+import mysql.connector
+from mysql.connector import Error
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+def get_connection():
+    return mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password="YOUR_PASSWORD",
+        database="bank_management",
+        autocommit=False
+    )
+
+class AccountNotFoundError(Exception):
+    pass
+
+
+class InsufficientBalanceError(Exception):
+    pass
+
+
+class Bank:
+
+    # Constructor
+    def __init__(self, connection):
+        self.__connection = connection
+
+    # Create cursor
+    def __get_cursor(self):
+        return self.__connection.cursor()
+
+    # Record transaction
+    def __record_transaction(
+        self, cursor, acc, transaction_type, amount, balance
+    ):
+        cursor.execute(
+            """
+            INSERT INTO transactions
+            (account_no, transaction_type, amount, balance_after)
+            VALUES (%s, %s, %s, %s)
+            """,
+            (acc, transaction_type, amount, balance)
+        )
+
+    
+    def create_account(self, acc, name, amount):
+
+        cursor = None
+
+        try:
+            if not acc.strip():
+                raise ValueError("Account number cannot be empty.")
+
+            if not name.strip():
+                raise ValueError("Customer name cannot be empty.")
+
+            if amount < 0:
+                raise ValueError("Initial deposit cannot be negative.")
+
+            cursor = self.__get_cursor()
+
+            cursor.execute(
+                """
+                INSERT INTO accounts
+                (account_no, customer_name, balance)
+                VALUES (%s, %s, %s)
+                """,
+                (acc, name, amount)
+            )
+
+            self.__record_transaction(
+                cursor, acc, "OPENING DEPOSIT", amount, amount
+            )
+
+            self.__connection.commit()
+
+            print("Account Created Successfully!")
+
+        except ValueError:
+            self.__connection.rollback()
+            raise
+
+        except Error as e:
+            self.__connection.rollback()
+            print("Database Error:", e)
+
+        finally:
+            if cursor:
+                cursor.close()
+
+    
+    def check_balance(self, acc):
+
+        cursor = None
+
+        try:
+            cursor = self.__get_cursor()
+
+            cursor.execute(
+                """
+                SELECT customer_name, balance
+                FROM accounts
+                WHERE account_no=%s
+                """,
+                (acc,)
+            )
+
+            result = cursor.fetchone()
+
+            if result is None:
+                raise AccountNotFoundError("Account not found.")
+
+            print("Customer Name:", result[0])
+            print("Current Balance: Rs.", result[1])
+
+        except AccountNotFoundError:
+            raise
+
+        except Error as e:
+            print("Database Error:", e)
+
+        finally:
+            if cursor:
+                cursor.close()
+
+   
+
+    def deposit(self, acc, amount):
+
+        cursor = None
+
+        try:
+            if amount <= 0:
+                raise ValueError(
+                    "Deposit must be greater than zero."
+                )
+
+            cursor = self.__get_cursor()
+
+            cursor.execute(
+                """
+                SELECT balance FROM accounts
+                WHERE account_no=%s FOR UPDATE
+                """,
+                (acc,)
+            )
+
+            result = cursor.fetchone()
+
+            if result is None:
+                raise AccountNotFoundError("Account not found.")
+
+            new_balance = result[0] + amount
+
+            cursor.execute(
+                """
+                UPDATE accounts
+                SET balance=%s
+                WHERE account_no=%s
+                """,
+                (new_balance, acc)
+            )
+
+            self.__record_transaction(
+                cursor, acc, "DEPOSIT", amount, new_balance
+            )
+
+            self.__connection.commit()
+
+            print("Deposit Successful!")
+            print("New Balance: Rs.", new_balance)
+
+        except (ValueError, AccountNotFoundError):
+            self.__connection.rollback()
+            raise
+
+        except Error as e:
+            self.__connection.rollback()
+            print("Database Error:", e)
+
+        finally:
+            if cursor:
+                cursor.close()
+
+   
+
+    def withdraw(self, acc, amount):
+
+        cursor = None
+
+        try:
+            if amount <= 0:
+                raise ValueError(
+                    "Withdrawal must be greater than zero."
+                )
+
+            cursor = self.__get_cursor()
+
+            cursor.execute(
+                """
+                SELECT balance FROM accounts
+                WHERE account_no=%s FOR UPDATE
+                """,
+                (acc,)
+            )
+
+            result = cursor.fetchone()
+
+            if result is None:
+                raise AccountNotFoundError("Account not found.")
+
+            current_balance = result[0]
+
+            if amount > current_balance:
+                raise InsufficientBalanceError(
+                    "Insufficient Balance!"
+                )
+
+            new_balance = current_balance - amount
+
+            cursor.execute(
+                """
+                UPDATE accounts
+                SET balance=%s
+                WHERE account_no=%s
+                """,
+                (new_balance, acc)
+            )
+
+            self.__record_transaction(
+                cursor, acc, "WITHDRAWAL", amount, new_balance
+            )
+
+            self.__connection.commit()
+
+            print("Withdrawal Successful!")
+            print("Remaining Balance: Rs.", new_balance)
+
+        except (
+            ValueError,
+            AccountNotFoundError,
+            InsufficientBalanceError
+        ):
+            self.__connection.rollback()
+            raise
+
+        except Error as e:
+            self.__connection.rollback()
+            print("Database Error:", e)
+
+        finally:
+            if cursor:
+                cursor.close()
+
+ 
+
+    def interest(self, acc, rate, time):
+
+        cursor = None
+
+        try:
+            if rate < 0 or time <= 0:
+                raise ValueError("Invalid interest rate or time.")
+
+            cursor = self.__get_cursor()
+
+            cursor.execute(
+                """
+                SELECT balance FROM accounts
+                WHERE account_no=%s FOR UPDATE
+                """,
+                (acc,)
+            )
+
+            result = cursor.fetchone()
+
+            if result is None:
+                raise AccountNotFoundError("Account not found.")
+
+            principal = result[0]
+
+            si = (
+                principal * rate * time / Decimal("100")
+            ).quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP
+            )
+
+            new_balance = principal + si
+
+            cursor.execute(
+                """
+                UPDATE accounts
+                SET balance=%s
+                WHERE account_no=%s
+                """,
+                (new_balance, acc)
+            )
+
+            self.__record_transaction(
+                cursor, acc, "SIMPLE INTEREST", si, new_balance
+            )
+
+            self.__connection.commit()
+
+            print("Interest Credited: Rs.", si)
+            print("New Balance: Rs.", new_balance)
+
+        except (ValueError, AccountNotFoundError):
+            self.__connection.rollback()
+            raise
+
+        except Error as e:
+            self.__connection.rollback()
+            print("Database Error:", e)
+
+        finally:
+            if cursor:
+                cursor.close()
+
+   
+    def transaction_history(self, acc):
+
+        cursor = None
+
+        try:
+            cursor = self.__get_cursor()
+
+            cursor.execute(
+                """
+                SELECT transaction_type, amount,
+                       transaction_date, balance_after
+                FROM transactions
+                WHERE account_no=%s
+                ORDER BY transaction_id
+                """,
+                (acc,)
+            )
+
+            records = cursor.fetchall()
+
+            if not records:
+                print("No Transaction History Found.")
+                return
+
+            print("\n========== TRANSACTION HISTORY ==========")
+
+            for row in records:
+                print("Transaction Type:", row[0])
+                print("Amount: Rs.", row[1])
+                print("Date:", row[2])
+                print("Balance: Rs.", row[3])
+                print("-----------------------------------------")
+
+        except Error as e:
+            print("Database Error:", e)
+
+        finally:
+            if cursor:
+                cursor.close()
+
+
+
+def read_money(message):
+
+    try:
+        value = Decimal(input(message).strip())
+
+        if not value.is_finite():
+            raise ValueError("Enter a valid finite number.")
+
+        rounded = value.quantize(Decimal("0.01"))
+
+        if rounded != value:
+            raise ValueError(
+                "Maximum two decimal places allowed."
+            )
+
+        return rounded
+
+    except InvalidOperation:
+        raise ValueError("Please enter a valid amount.")
+
+
+
+def main():
+
+    connection = None
+
+    try:
+        connection = get_connection()
+
+        print("MySQL Connected Successfully!")
+
+        bank = Bank(connection)
+
+        while True:
+
+            print("\n========== BANK MANAGEMENT SYSTEM ==========")
+            print("1. Create Account")
+            print("2. Check Balance")
+            print("3. Deposit Money")
+            print("4. Withdraw Money")
+            print("5. Calculate Simple Interest")
+            print("6. Transaction History")
+            print("7. Exit")
+
+            choice = input("Enter Your Choice: ").strip()
+
+            try:
+
+                if choice == "1":
+
+                    acc = input("Enter Account Number: ").strip()
+                    name = input("Enter Customer Name: ").strip()
+                    amount = read_money(
+                        "Enter Initial Deposit: Rs. "
+                    )
+
+                    bank.create_account(acc, name, amount)
+
+                elif choice == "2":
+
+                    acc = input("Enter Account Number: ").strip()
+                    bank.check_balance(acc)
+
+                elif choice == "3":
+
+                    acc = input("Enter Account Number: ").strip()
+                    amount = read_money(
+                        "Enter Deposit Amount: Rs. "
+                    )
+
+                    bank.deposit(acc, amount)
+
+                elif choice == "4":
+
+                    acc = input("Enter Account Number: ").strip()
+                    amount = read_money(
+                        "Enter Withdrawal Amount: Rs. "
+                    )
+
+                    bank.withdraw(acc, amount)
+
+                elif choice == "5":
+
+                    acc = input("Enter Account Number: ").strip()
+                    rate = read_money(
+                        "Enter Interest Rate (%): "
+                    )
+                    time = read_money(
+                        "Enter Time in Years: "
+                    )
+
+                    bank.interest(acc, rate, time)
+
+                elif choice == "6":
+
+                    acc = input("Enter Account Number: ").strip()
+                    bank.transaction_history(acc)
+
+                elif choice == "7":
+
+                    print("Thank You for Using Our Bank!")
+                    break
+
+                else:
+                    print("Invalid Choice! Select 1 to 7.")
+
+            except ValueError as e:
+                print("Input Error:", e)
+
+            except AccountNotFoundError as e:
+                print("Account Error:", e)
+
+            except InsufficientBalanceError as e:
+                print("Transaction Error:", e)
+
+            except Exception as e:
+                print("Unexpected Error:", e)
+
+    except Error as e:
+        print("MySQL Connection Error:", e)
+
+    finally:
+        if connection is not None and connection.is_connected():
+            connection.close()
+            print("Database Connection Closed.")
+
+if __name__ == "__main__":
+    main()
+
+
