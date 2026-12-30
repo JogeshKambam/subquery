@@ -1,0 +1,1633 @@
+1.
+price = 199.99
+qty = 3
+
+total = round(price * qty, 2)
+
+print(f"Total: Rs. {total}")
+
+2.
+age = "25"
+
+# print(age + 5)  # TypeError
+
+age = int(age)
+print(age + 5)
+
+3.
+a = 10
+b = a
+b += 5
+
+print(a, b)
+
+x = [1, 2]
+y = x
+y.append(3)
+
+print(x, y)
+
+4.
+sweets = 47
+children = 5
+
+each = sweets // children
+remaining = sweets % children
+
+print("Each child gets:", each)
+print("Remaining sweets:", remaining)
+
+5.
+a = [1, 2]
+b = [1, 2]
+
+print(a == b)
+print(a is b)
+
+6.
+username = " RaviKumar_99 "
+
+username = username.strip().lower()
+
+print(username)
+
+if 5 <= len(username) <= 15:
+    print("Valid username")
+else:
+    print("Invalid username")
+
+7.
+email = "john.doe@example.com"
+
+username, domain = email.split("@")
+
+print("Username:", username)
+print("Domain:", domain)
+
+8.
+text = "Never odd or even"
+
+cleaned = text.replace(" ", "").lower()
+
+if cleaned == cleaned[::-1]:
+    print("Palindrome")
+else:
+    print("Not palindrome")
+
+9.
+review = "Python programming is interesting"
+
+vowels = "aeiou"
+
+for vowel in vowels:
+    count = review.lower().count(vowel)
+    print(vowel, ":", count)
+
+10.
+log = "2026-11-16 ERROR Disk full"
+
+date, level, message = log.split(maxsplit=2)
+
+print("Date:", date)
+print("Level:", level)
+print("Message:", message)
+
+11.
+marks = [56, 78, 91, 45, 67]
+
+print("Highest:", max(marks))
+print("Lowest:", min(marks))
+print("Average:", sum(marks) / len(marks))
+print("Descending:", sorted(marks, reverse=True))
+
+12.
+numbers = [3, 1, 3, 2, 1, 4]
+
+result = list(dict.fromkeys(numbers))
+
+print(result)
+
+13.
+orig = [1, 2, 3]
+
+copy = orig.copy()
+
+copy.append(4)
+
+print("Original:", orig)
+print("Copy:", copy)
+
+14.
+numbers = [1, 2, 3, 4, 5]
+
+result = numbers[-2:] + numbers[:-2]
+
+print(result)
+
+15.
+loc = (17.38, 78.48)
+
+print(loc)
+
+16.
+class1 = {101, 102, 103, 104}
+class2 = {103, 104, 105, 106}
+
+print("Common:", class1 & class2)
+print("All:", class1 | class2)
+print("Only first:", class1 - class2)
+
+17.
+from collections import Counter
+
+paragraph = "python is easy python is powerful python is popular"
+
+words = paragraph.split()
+
+frequency = Counter(words)
+
+print(frequency)
+print("Top 3:", frequency.most_common(3))
+
+18.
+inventory = {
+    'apple': 10,
+    'banana': 0
+}
+
+print("Mango stock:", inventory.get('mango', 0))
+
+inventory = {
+    k: v for k, v in inventory.items() if v > 0
+}
+
+print(inventory)
+
+19.
+names = ['Amit', 'Anu', 'Bala', 'Charan', 'Chitra']
+
+result = {}
+
+for name in names:
+    key = name[0]
+    result.setdefault(key, []).append(name)
+
+print(result)
+
+20.
+data = {'a': 1, 'b': 2}
+
+result = {v: k for k, v in data.items()}
+
+print(result)
+
+21.
+def calculate_grade(marks):
+
+    if marks >= 90:
+        return "A"
+    elif marks >= 75:
+        return "B"
+    elif marks >= 50:
+        return "C"
+    else:
+        return "Fail"
+
+
+for marks in [90, 89, 50, 49]:
+    print(marks, calculate_grade(marks))
+
+22.
+for num in range(2, 51):
+
+    for i in range(2, int(num ** 0.5) + 1):
+
+        if num % i == 0:
+            break
+
+    else:
+        print(num, end=" ")
+
+23.
+correct_pin = "1234"
+
+attempts = 0
+
+while attempts < 3:
+
+    pin = input("Enter PIN: ")
+
+    if pin == correct_pin:
+        print("Access Granted")
+        break
+
+    attempts += 1
+    print("Incorrect PIN")
+
+else:
+    print("ATM Locked")
+
+24.
+for i in range(1, 6):
+    print("*" * i)
+
+25.
+numbers = [5, -2, 8, -4, 10, 0, 15]
+
+for num in numbers:
+
+    if num < 0:
+        continue
+
+    if num == 0:
+        break
+
+    print(num)
+
+26.
+def find_min_max(numbers):
+    return min(numbers), max(numbers)
+
+
+numbers = [10, 5, 30, 20]
+
+minimum, maximum = find_min_max(numbers)
+
+print("Minimum:", minimum)
+print("Maximum:", maximum)
+
+27.
+def add(item, bucket=[]):
+    bucket.append(item)
+    return bucket
+
+
+print(add(1))
+print(add(2))
+
+28.
+def average(*marks):
+
+    return sum(marks) / len(marks)
+
+
+def settings(**kwargs):
+
+    for key, value in kwargs.items():
+        print(key, ":", value)
+
+
+print("Average:", average(80, 90, 70))
+
+settings(theme="dark", size=12)
+
+29.
+counter = 0
+
+def increment():
+    global counter
+    counter += 1
+
+increment()
+
+print(counter)
+
+30.
+def factorial(n):
+
+    if n == 0 or n == 1:
+        return 1
+
+    return n * factorial(n - 1)
+
+
+print(factorial(5))
+
+*def fibonacci(n):
+
+    if n <= 1:
+        return n
+
+    return fibonacci(n - 1) + fibonacci(n - 2)
+
+
+print(fibonacci(6))
+
+31.
+employees = [
+    ('Asha', 52000),
+    ('Ravi', 48000),
+    ('Kiran', 61000)
+]
+
+result = sorted(
+    employees,
+    key=lambda e: e[1],
+    reverse=True
+)
+
+print(result)
+
+32.
+prices = [120, 450, 80, 990, 300]
+
+result = [p * 0.9 for p in prices if p > 200]
+
+print(result)
+
+33.
+matrix = [[1, 2], [3, 4], [5]]
+
+result = [x for sub in matrix for x in sub]
+
+print(result)
+
+34.
+List comprehension:
+numbers = [x for x in range(1, 10000001)]
+
+print(sum(numbers))
+
+Generator expression:
+numbers = (x for x in range(1, 10000001))
+
+print(sum(numbers))
+
+35.
+def even_numbers(n):
+
+    for i in range(n):
+        yield i * 2
+
+
+gen = even_numbers(5)
+
+for num in gen:
+    print(num)
+
+36.
+names = ['A', 'B', 'C']
+scores = [90, 80, 70]
+
+for i, (name, score) in enumerate(
+    zip(names, scores), start=1
+):
+    print(i, name, score)
+
+37.
+try:
+
+    a = float(input("Enter first number: "))
+    b = float(input("Enter second number: "))
+
+    result = a / b
+
+    print("Result:", result)
+
+except ValueError:
+    print("Please enter numeric values")
+
+except ZeroDivisionError:
+    print("Cannot divide by zero")
+
+finally:
+    print("Calculation finished")
+
+38.
+def f():
+
+    try:
+        return 'try'
+
+    finally:
+        print('cleanup')
+
+
+print(f())
+
+39.
+class InsufficientFundsError(Exception):
+    pass
+
+
+def withdraw(balance, amount):
+
+    if amount > balance:
+        shortfall = amount - balance
+
+        raise InsufficientFundsError(
+            f"Insufficient balance. Shortfall: Rs. {shortfall}"
+        )
+
+    return balance - amount
+
+
+try:
+
+    balance = 5000
+
+    balance = withdraw(balance, 7000)
+
+    print("Remaining balance:", balance)
+
+except InsufficientFundsError as e:
+    print(e)
+
+40.
+try:
+
+    a = 10
+    b = 2
+
+    result = a / b
+
+except ZeroDivisionError:
+    print("Division error")
+
+else:
+    print("Result:", result)
+
+finally:
+    print("Program completed")
+
+41.
+import logging
+
+logging.basicConfig(level=logging.ERROR)
+
+try:
+
+    result = 10 / 0
+
+except Exception:
+
+    logging.exception("An error occurred")
+
+    raise
+42.
+with open("log.txt", "r") as file:
+
+    for number, line in enumerate(file, start=1):
+
+        if "ERROR" in line:
+            print(number, line.strip())
+
+43.
+with open("students.txt", "a") as file:
+
+    file.write("101, Ravi, 85\n")
+
+print("Record added successfully")
+
+44.
+import csv
+
+with open("products.csv", "r") as file:
+
+    reader = csv.DictReader(file)
+
+    products = list(reader)
+
+    expensive = max(
+        products,
+        key=lambda p: float(p["price"])
+    )
+
+with open("summary.txt", "w") as file:
+
+    file.write(
+        f"Most expensive: {expensive['name']}\n"
+    )
+
+    file.write(
+        f"Price: {expensive['price']}\n"
+    )
+
+print("Most expensive:", expensive["name"])
+print("Price:", expensive["price"])
+
+45.
+JSON:
+import json
+
+student = {
+    "name": "Ravi",
+    "age": 22,
+    "marks": 90
+}
+
+with open("student.json", "w") as file:
+    json.dump(student, file)
+
+with open("student.json", "r") as file:
+    data = json.load(file)
+
+print(data)
+
+Pickle:
+import pickle
+
+student = {"name": "Ravi", "age": 22}
+
+with open("student.pkl", "wb") as file:
+    pickle.dump(student, file)
+
+with open("student.pkl", "rb") as file:
+    data = pickle.load(file)
+
+print(data)
+
+46.
+try:
+
+    with open("data.txt", "r") as file:
+        print(file.read())
+
+except FileNotFoundError:
+    print("File does not exist")
+
+47.
+def add(a, b):
+    return a + b
+import utils
+
+def main():
+
+    result = utils.add(10, 20)
+
+    print(result)
+
+
+if __name__ == "__main__":
+    main()
+
+48.
+import random
+
+otp = random.randint(100000, 999999)
+
+print("OTP:", otp)
+
+participants = list(range(1, 21))
+
+winners = random.sample(participants, 3)
+
+print("Winners:", winners)
+
+49.
+from datetime import date
+
+date1 = date(2026, 1, 1)
+date2 = date(2026, 12, 31)
+
+difference = date2 - date1
+
+print("Total days:", difference.days)
+
+today = date.today()
+
+print("Today's date:", today.strftime("%d-%m-%Y"))
+
+50.
+import math
+
+print(math.sqrt(25))
+
+from math import sqrt
+
+print(sqrt(25))
+
+import math as m
+
+print(m.sqrt(25))
+
+51.
+python -m venv env
+
+env\Scripts\activate
+
+pip install requests
+
+pip list
+
+python3 -m venv env
+
+source env/bin/activate
+
+pip install requests
+
+pip list
+
+
+52.
+class Student:
+
+    def __init__(self, name, roll_no, marks):
+        self.name = name
+        self.roll_no = roll_no
+        self.marks = marks
+
+    def grade(self):
+
+        if self.marks >= 90:
+            return "A"
+        elif self.marks >= 75:
+            return "B"
+        elif self.marks >= 50:
+            return "C"
+        else:
+            return "Fail"
+
+
+students = [
+    Student("Ravi", 101, 85),
+    Student("Asha", 102, 95),
+    Student("Kiran", 103, 75)
+]
+
+for student in students:
+    print(student.name, student.grade())
+
+topper = max(students, key=lambda s: s.marks)
+
+print("Topper:", topper.name)
+print("Highest marks:", topper.marks)
+
+
+53.
+class Dog:
+
+    species = 'Canine'
+
+    def __init__(self, name):
+        self.name = name
+
+
+a = Dog('Rex')
+b = Dog('Leo')
+
+Dog.species = 'Wolf'
+
+a.species = 'Husky'
+
+print(a.species, b.species)
+
+54.
+class Book:
+
+    def __init__(self, title, author):
+        self.title = title
+        self.author = author
+
+    def __str__(self):
+        return f"{self.title} by {self.author}"
+
+    def __repr__(self):
+        return f"Book('{self.title}', '{self.author}')"
+
+
+book = Book("Python Basics", "John")
+
+print(str(book))
+print(repr(book))
+
+55.
+class Employee:
+
+    count = 0
+
+    def __init__(self, name):
+        self.name = name
+        Employee.count += 1
+
+    @classmethod
+    def total_employees(cls):
+        return cls.count
+
+
+e1 = Employee("Ravi")
+e2 = Employee("Asha")
+e3 = Employee("Kiran")
+
+print("Total employees:", Employee.total_employees())
+
+56.
+class Student:
+
+    def display(self):
+        print("Hello Student")
+
+
+s = Student()
+
+s.display()
+
+class Student:
+
+    def display():
+        print("Hello")
+
+
+s = Student()
+s.display()
+
+
+57.
+class BankAccount:
+
+    def __init__(self, balance):
+        if balance < 0:
+            raise ValueError("Balance cannot be negative")
+
+        self._balance = balance
+
+    def deposit(self, amount):
+
+        if amount <= 0:
+            raise ValueError("Invalid deposit amount")
+
+        self._balance += amount
+
+    def withdraw(self, amount):
+
+        if amount <= 0:
+            raise ValueError("Invalid withdrawal amount")
+
+        if amount > self._balance:
+            raise ValueError("Insufficient balance")
+
+        self._balance -= amount
+
+    def get_balance(self):
+        return self._balance
+
+
+account = BankAccount(5000)
+
+account.deposit(2000)
+account.withdraw(1000)
+
+print("Balance:", account.get_balance())
+
+58.
+class Student:
+
+    def __init__(self):
+
+        self.name = "Ravi"
+        self._age = 22
+        self.__salary = 30000
+
+
+s = Student()
+
+print(s.name)
+print(s._age)
+
+print(s._Student__salary)
+
+
+59.
+class Circle:
+
+    def __init__(self, radius):
+        self.radius = radius
+
+    @property
+    def radius(self):
+        return self._radius
+
+    @radius.setter
+    def radius(self, value):
+
+        if value <= 0:
+            raise ValueError("Radius must be positive")
+
+        self._radius = value
+
+    @property
+    def area(self):
+        return 3.14 * self.radius ** 2
+
+
+c = Circle(5)
+
+print("Radius:", c.radius)
+print("Area:", c.area)
+
+c.radius = 10
+
+print("New area:", c.area)
+
+60.
+class Temperature:
+
+    def __init__(self, celsius):
+        self.celsius = celsius
+
+    @property
+    def fahrenheit(self):
+        return self.celsius * 9 / 5 + 32
+
+
+temp = Temperature(25)
+
+print("Celsius:", temp.celsius)
+print("Fahrenheit:", temp.fahrenheit)
+
+61.
+class Employee:
+
+    def __init__(self, name, salary):
+        self.name = name
+        self.salary = salary
+
+    def calculate_pay(self):
+        return self.salary
+
+
+class Manager(Employee):
+
+    def __init__(self, name, salary, bonus):
+        super().__init__(name, salary)
+        self.bonus = bonus
+
+    def calculate_pay(self):
+        return self.salary + self.bonus
+
+
+class Developer(Employee):
+
+    def __init__(self, name, salary, bonus):
+        super().__init__(name, salary)
+        self.bonus = bonus
+
+    def calculate_pay(self):
+        return self.salary + self.bonus
+
+
+employees = [
+    Manager("Ravi", 50000, 15000),
+    Developer("Asha", 40000, 10000)
+]
+
+for emp in employees:
+    print(emp.name, emp.calculate_pay())
+
+62.
+class A:
+
+    def hello(self):
+        print('A')
+
+
+class B(A):
+
+    def hello(self):
+        print('B')
+
+
+class C(A):
+
+    def hello(self):
+        print('C')
+
+
+class D(B, C):
+    pass
+
+
+D().hello()
+
+print(D.__mro__)
+
+
+63.
+class Circle:
+
+    def __init__(self, radius):
+        self.radius = radius
+
+    def area(self):
+        return 3.14 * self.radius ** 2
+
+
+class Rectangle:
+
+    def __init__(self, length, width):
+        self.length = length
+        self.width = width
+
+    def area(self):
+        return self.length * self.width
+
+
+class Triangle:
+
+    def __init__(self, base, height):
+        self.base = base
+        self.height = height
+
+    def area(self):
+        return 0.5 * self.base * self.height
+
+
+shapes = [
+    Circle(5),
+    Rectangle(10, 5),
+    Triangle(6, 4)
+]
+
+for shape in shapes:
+    print("Area:", shape.area())
+
+64.
+class Employee:
+    pass
+
+
+class Manager(Employee):
+    pass
+
+
+m = Manager()
+
+print(isinstance(m, Manager))
+print(isinstance(m, Employee))
+
+print(issubclass(Manager, Employee))
+print(issubclass(Employee, Manager))
+
+65.
+Method overriding:
+class Animal:
+
+    def sound(self):
+        print("Animal sound")
+
+
+class Dog(Animal):
+
+    def sound(self):
+        print("Dog barks")
+
+
+d = Dog()
+d.sound()
+
+Method overloading imitation using default arguments:
+
+class Calculator:
+
+    def add(self, a, b=0, c=0):
+        return a + b + c
+
+
+c = Calculator()
+
+print(c.add(10, 20))
+print(c.add(10, 20, 30))
+print(c.add(10))
+
+66.
+class Engine:
+
+    def start(self):
+        print("Engine started")
+
+
+class Car:
+
+    def __init__(self):
+        self.engine = Engine()
+
+    def start_car(self):
+        self.engine.start()
+        print("Car started")
+
+
+car = Car()
+
+car.start_car()
+
+67.
+from abc import ABC, abstractmethod
+
+
+class PaymentMethod(ABC):
+
+    @abstractmethod
+    def pay(self, amount):
+        pass
+
+
+class CreditCard(PaymentMethod):
+
+    def pay(self, amount):
+        print("Credit Card Payment:", amount)
+
+
+class UPI(PaymentMethod):
+
+    def pay(self, amount):
+        print("UPI Payment:", amount)
+
+
+p1 = CreditCard()
+p2 = UPI()
+
+p1.pay(1000)
+p2.pay(2000)
+
+68.
+class Vector2D:
+
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def __add__(self, other):
+        return Vector2D(
+            self.x + other.x,
+            self.y + other.y
+        )
+
+    def __eq__(self, other):
+        return self.x == other.x and self.y == other.y
+
+    def __abs__(self):
+        return (self.x ** 2 + self.y ** 2) ** 0.5
+
+    def __str__(self):
+        return f"({self.x}, {self.y})"
+
+
+v1 = Vector2D(3, 4)
+v2 = Vector2D(2, 1)
+
+print("Addition:", v1 + v2)
+print("Equality:", v1 == v2)
+print("Magnitude:", abs(v1))
+
+69.
+
+class Playlist:
+
+    def __init__(self, songs):
+        self.songs = songs
+
+    def __len__(self):
+        return len(self.songs)
+
+    def __getitem__(self, index):
+        return self.songs[index]
+
+    def __iter__(self):
+        return iter(self.songs)
+
+
+p = Playlist([
+    "Song A",
+    "Song B",
+    "Song C"
+])
+
+print("Length:", len(p))
+print("First song:", p[0])
+
+for song in p:
+    print(song)
+
+70.
+class Person:
+
+    def __init__(self, name, age):
+        self.name = name
+        self.age = age
+
+    @classmethod
+    def from_string(cls, text):
+
+        name, age = text.split("-")
+
+        return cls(name, int(age))
+
+    @staticmethod
+    def is_adult(age):
+        return age >= 18
+
+
+p = Person.from_string("Asha-25")
+
+print(p.name)
+print(p.age)
+
+print(Person.is_adult(25))
+print(Person.is_adult(15))
+
+71.
+import time
+
+
+class Timer:
+
+    def __enter__(self):
+        self.start = time.perf_counter()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+
+        end = time.perf_counter()
+
+        print("Time taken:", round(end - self.start, 4), "seconds")
+
+
+with Timer():
+    time.sleep(1)
+    print("Task completed")
+
+72.
+import time
+from functools import wraps
+
+
+def timer(func):
+
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+
+        start = time.perf_counter()
+
+        result = func(*args, **kwargs)
+
+        end = time.perf_counter()
+
+        print(
+            "Execution time:",
+            round(end - start, 4),
+            "seconds"
+        )
+
+        return result
+
+    return wrapper
+
+
+@timer
+def calculate():
+
+    time.sleep(1)
+
+    print("Calculation completed")
+
+
+calculate()
+
+73.
+from datetime import date, timedelta
+
+
+class LibraryError(Exception):
+    pass
+
+
+class Book:
+
+    def __init__(self, title):
+        self.title = title
+        self.issued = False
+
+
+class Member:
+
+    def __init__(self, name):
+        self.name = name
+        self.books = []
+
+
+class Library:
+
+    def __init__(self):
+        self.books = []
+
+    def add_book(self, book):
+        self.books.append(book)
+
+    def issue_book(self, book, member):
+
+        if book not in self.books:
+            raise LibraryError("Book not found")
+
+        if book.issued:
+            raise LibraryError("Book already issued")
+
+        if len(member.books) >= 3:
+            raise LibraryError("Maximum 3 books allowed")
+
+        book.issued = True
+
+        member.books.append({
+            "book": book,
+            "issue_date": date.today()
+        })
+
+        print("Book issued:", book.title)
+
+    def return_book(self, book, member):
+
+        for record in member.books:
+
+            if record["book"] == book:
+
+                days = (date.today() - record["issue_date"]).days
+
+                overdue_days = max(0, days - 14)
+                fine = overdue_days * 5
+
+                member.books.remove(record)
+                book.issued = False
+
+                print("Book returned:", book.title)
+                print("Fine: Rs.", fine)
+
+                return
+
+        raise LibraryError("Book not issued to member")
+
+
+library = Library()
+
+b1 = Book("Python Programming")
+b2 = Book("Java Programming")
+
+member = Member("Ravi")
+
+library.add_book(b1)
+library.add_book(b2)
+
+try:
+
+    library.issue_book(b1, member)
+    library.return_book(b1, member)
+
+except LibraryError as e:
+    print("Error:", e)
+
+74.
+class Account:
+
+    def __init__(self, name, balance):
+        self.name = name
+        self.balance = balance
+        self.history = []
+
+    def deposit(self, amount):
+
+        if amount <= 0:
+            raise ValueError("Invalid amount")
+
+        self.balance += amount
+
+        self.history.append(
+            f"Deposited: {amount}"
+        )
+
+    def withdraw(self, amount):
+
+        if amount <= 0:
+            raise ValueError("Invalid amount")
+
+        if amount > self.balance:
+            raise ValueError("Insufficient balance")
+
+        self.balance -= amount
+
+        self.history.append(
+            f"Withdrawn: {amount}"
+        )
+
+    def save_history(self):
+
+        with open("transactions.txt", "a") as file:
+
+            for transaction in self.history:
+                file.write(transaction + "\n")
+
+
+class SavingsAccount(Account):
+
+    def add_interest(self, rate):
+
+        interest = self.balance * rate / 100
+
+        self.balance += interest
+
+        self.history.append(
+            f"Interest added: {interest}"
+        )
+
+
+class CurrentAccount(Account):
+
+    def __init__(self, name, balance, overdraft):
+        super().__init__(name, balance)
+        self.overdraft = overdraft
+
+    def withdraw(self, amount):
+
+        if amount <= 0:
+            raise ValueError("Invalid amount")
+
+        if amount > self.balance + self.overdraft:
+            raise ValueError("Overdraft limit exceeded")
+
+        self.balance -= amount
+
+        self.history.append(
+            f"Withdrawn: {amount}"
+        )
+
+
+# Savings account
+s1 = SavingsAccount("Ravi", 10000)
+
+s1.deposit(2000)
+s1.withdraw(1000)
+s1.add_interest(5)
+
+print("Savings balance:", s1.balance)
+
+# Current account
+c1 = CurrentAccount("Asha", 5000, 2000)
+
+c1.withdraw(6000)
+
+print("Current balance:", c1.balance)
+
+s1.save_history()
+c1.save_history()
+
+print("Transactions saved")
+
+75.
+import csv
+
+
+def calculate_grade(percentage):
+
+    if percentage >= 90:
+        return "A"
+
+    elif percentage >= 75:
+        return "B"
+
+    elif percentage >= 50:
+        return "C"
+
+    else:
+        return "Fail"
+
+
+students = []
+
+with open("students.csv", "r") as file:
+
+    reader = csv.DictReader(file)
+
+    for row in reader:
+
+        marks = [
+            int(row["python"]),
+            int(row["java"]),
+            int(row["sql"])
+        ]
+
+        total = sum(marks)
+        percentage = total / len(marks)
+
+        students.append({
+            "name": row["name"],
+            "total": total,
+            "percentage": percentage,
+            "grade": calculate_grade(percentage)
+        })
+
+
+students.sort(
+    key=lambda s: s["total"],
+    reverse=True
+)
+
+
+for rank, student in enumerate(students, start=1):
+
+    student["rank"] = rank
+
+    print(
+        rank,
+        student["name"],
+        student["total"],
+        student["percentage"],
+        student["grade"]
+    )
+
+
+with open("result.csv", "w", newline="") as file:
+
+    fields = [
+        "rank",
+        "name",
+        "total",
+        "percentage",
+        "grade"
+    ]
+
+    writer = csv.DictWriter(file, fieldnames=fields)
+
+    writer.writeheader()
+    writer.writerows(students)
+
+print("Result exported successfully")
+
+76.
+import json
+import os
+
+
+class Inventory:
+
+    def __init__(self):
+        self.products = {}
+        self.load_data()
+
+    def load_data(self):
+
+        if os.path.exists("inventory.json"):
+
+            with open("inventory.json", "r") as file:
+                self.products = json.load(file)
+
+    def save_data(self):
+
+        with open("inventory.json", "w") as file:
+            json.dump(self.products, file, indent=4)
+
+    def add_product(self, name, price, quantity):
+
+        self.products[name] = {
+            "price": price,
+            "quantity": quantity
+        }
+
+        self.save_data()
+
+        print("Product added")
+
+    def update_product(self, name, quantity):
+
+        if name not in self.products:
+            print("Product not found")
+            return
+
+        self.products[name]["quantity"] = quantity
+
+        self.save_data()
+
+        print("Product updated")
+
+    def remove_product(self, name):
+
+        if name in self.products:
+
+            del self.products[name]
+
+            self.save_data()
+
+            print("Product removed")
+
+        else:
+            print("Product not found")
+
+    def search_product(self, name):
+
+        if name in self.products:
+            print(name, self.products[name])
+
+        else:
+            print("Product not found")
+
+    def low_stock(self):
+
+        for name, details in self.products.items():
+
+            if details["quantity"] < 5:
+                print("Low stock warning:", name)
+
+
+inventory = Inventory()
+
+inventory.add_product("Laptop", 50000, 10)
+inventory.add_product("Mouse", 500, 3)
+
+inventory.search_product("Laptop")
+
+inventory.update_product("Mouse", 2)
+
+inventory.low_stock()
+
+77.
+from datetime import datetime
+
+
+class Vehicle:
+
+    def __init__(self, number):
+        self.number = number
+        self.entry_time = datetime.now()
+
+    def calculate_fee(self, hours):
+        raise NotImplementedError
+
+
+class Bike(Vehicle):
+
+    def calculate_fee(self, hours):
+        return hours * 10
+
+
+class Car(Vehicle):
+
+    def calculate_fee(self, hours):
+        return hours * 20
+
+
+class Truck(Vehicle):
+
+    def calculate_fee(self, hours):
+        return hours * 50
+
+
+class ParkingLot:
+
+    def __init__(self, slots):
+        self.slots = {
+            i: None for i in range(1, slots + 1)
+        }
+
+    def park_vehicle(self, vehicle):
+
+        for slot, parked in self.slots.items():
+
+            if parked is None:
+
+                self.slots[slot] = vehicle
+
+                print(
+                    vehicle.number,
+                    "parked in slot",
+                    slot
+                )
+
+                return slot
+
+        print("Parking full")
+
+        return None
+
+    def remove_vehicle(self, slot):
+
+        vehicle = self.slots.get(slot)
+
+        if vehicle is None:
+            print("Slot is empty")
+            return
+
+        exit_time = datetime.now()
+
+        seconds = (
+            exit_time - vehicle.entry_time
+        ).total_seconds()
+
+        hours = max(1, int((seconds + 3599) // 3600))
+
+        fee = vehicle.calculate_fee(hours)
+
+        print("Vehicle:", vehicle.number)
+        print("Parking hours:", hours)
+        print("Parking fee: Rs.", fee)
+
+        self.slots[slot] = None
+
+
+parking = ParkingLot(3)
+
+bike = Bike("AP01-B1234")
+car = Car("AP01-C5678")
+truck = Truck("AP01-T9876")
+
+slot1 = parking.park_vehicle(bike)
+slot2 = parking.park_vehicle(car)
+slot3 = parking.park_vehicle(truck)
+
+parking.remove_vehicle(slot2)
+
